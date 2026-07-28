@@ -1,0 +1,21 @@
+{
+  "name": "instacloser",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @instacloser/web --filter @instacloser/agent-service dev",
+    "dev:web": "pnpm --filter @instacloser/web dev",
+    "dev:agents": "pnpm --filter @instacloser/agent-service dev",
+    "build": "pnpm --filter @instacloser/web build",
+    "lint": "pnpm --filter @instacloser/web lint",
+    "typecheck": "pnpm --filter @instacloser/web typecheck",
+    "db:generate": "pnpm --filter @instacloser/database generate",
+    "db:migrate": "pnpm --filter @instacloser/database migrate",
+    "db:seed": "pnpm --filter @instacloser/database seed",
+    "test": "pnpm --recursive test"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

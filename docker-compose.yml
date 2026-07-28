@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: instacloser-postgres
+    environment:
+      POSTGRES_USER: instacloser
+      POSTGRES_PASSWORD: instacloser
+      POSTGRES_DB: instacloser
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U instacloser -d instacloser"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  agent-service:
+    build:
+      context: .
+      dockerfile: apps/agent-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://instacloser:instacloser@postgres:5432/instacloser?schema=public
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://instacloser:instacloser@postgres:5432/instacloser?schema=public
+      AGENT_SERVICE_URL: http://agent-service:8000
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-local-dev-token}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-local-dev-secret}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      agent-service:
+        condition: service_started
+
+volumes:
+  postgres-data:

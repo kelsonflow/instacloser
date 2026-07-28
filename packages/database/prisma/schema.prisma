@@ -1,0 +1,360 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  owner
+  admin
+  member
+}
+
+enum SocialPlatform {
+  instagram
+  facebook
+}
+
+enum SourceType {
+  comment
+  message
+}
+
+enum ConversationStatus {
+  open
+  pending_approval
+  resolved
+  human_required
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+enum LeadStatus {
+  new
+  qualified
+  contacted
+  waiting_customer
+  converted
+  lost
+}
+
+enum SuggestedResponseStatus {
+  draft
+  pending_approval
+  approved
+  rejected
+  sent
+}
+
+model User {
+  id            String               @id @default(cuid())
+  email         String               @unique
+  name          String?
+  image         String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  memberships   OrganizationMember[]
+  assignedLeads Lead[]               @relation("AssignedLeads")
+  auditLogs     AuditLog[]
+}
+
+model Organization {
+  id                   String               @id @default(cuid())
+  name                 String
+  slug                 String               @unique
+  sector               String?
+  country              String?
+  language             String               @default("pt")
+  website              String?
+  description          String?
+  brandTone            String               @default("friendly_sales")
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  members              OrganizationMember[]
+  socialAccounts       SocialAccount[]
+  socialProfiles       SocialProfile[]
+  conversations        Conversation[]
+  messages             Message[]
+  comments             Comment[]
+  socialEvents         SocialEvent[]
+  analyses             AIAnalysis[]
+  suggestedResponses   SuggestedResponse[]
+  leads                Lead[]
+  knowledgeBaseEntries KnowledgeBaseEntry[]
+  products             Product[]
+  automationRules      AutomationRule[]
+  auditLogs            AuditLog[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           MemberRole   @default(member)
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model SocialAccount {
+  id             String         @id @default(cuid())
+  organizationId String
+  platform       SocialPlatform
+  provider       String
+  externalId     String?
+  name           String
+  accessTokenRef String?
+  connectedAt    DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  profiles       SocialProfile[]
+
+  @@index([organizationId, platform])
+}
+
+model SocialProfile {
+  id             String         @id @default(cuid())
+  organizationId String
+  socialAccountId String?
+  platform       SocialPlatform
+  externalId     String?
+  name           String?
+  username       String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  socialAccount  SocialAccount? @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+  conversations  Conversation[]
+  comments       Comment[]
+  messages       Message[]
+  leads          Lead[]
+
+  @@index([organizationId, platform, username])
+}
+
+model Conversation {
+  id                 String               @id @default(cuid())
+  organizationId     String
+  socialProfileId    String?
+  platform           SocialPlatform
+  status             ConversationStatus   @default(open)
+  lastMessageAt      DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  socialProfile      SocialProfile?       @relation(fields: [socialProfileId], references: [id], onDelete: SetNull)
+  messages           Message[]
+  comments           Comment[]
+  socialEvents       SocialEvent[]
+  analyses           AIAnalysis[]
+  suggestedResponses SuggestedResponse[]
+  leads              Lead[]
+
+  @@index([organizationId, status])
+}
+
+model Message {
+  id             String           @id @default(cuid())
+  organizationId String
+  conversationId String?
+  socialProfileId String?
+  platform       SocialPlatform
+  direction      MessageDirection @default(inbound)
+  body           String
+  externalId     String?
+  sentAt         DateTime?
+  createdAt      DateTime         @default(now())
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation   Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  socialProfile  SocialProfile?   @relation(fields: [socialProfileId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, conversationId])
+}
+
+model Comment {
+  id             String         @id @default(cuid())
+  organizationId String
+  conversationId String?
+  socialProfileId String?
+  platform       SocialPlatform
+  body           String
+  externalId     String?
+  mediaId        String?
+  createdAt      DateTime       @default(now())
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation   Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  socialProfile  SocialProfile? @relation(fields: [socialProfileId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, conversationId])
+}
+
+model SocialEvent {
+  id             String         @id @default(cuid())
+  organizationId String
+  conversationId String?
+  platform       SocialPlatform
+  sourceType     SourceType
+  payload        Json
+  normalized     Json?
+  receivedAt     DateTime       @default(now())
+  processedAt    DateTime?
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation   Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, receivedAt])
+}
+
+model AIAnalysis {
+  id             String        @id @default(cuid())
+  organizationId String
+  conversationId String?
+  agentName      String
+  intent         String?
+  confidence     Float?
+  urgency        String?
+  sentiment      String?
+  requiresHuman  Boolean       @default(false)
+  output         Json
+  createdAt      DateTime      @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, agentName])
+}
+
+model SuggestedResponse {
+  id                   String                  @id @default(cuid())
+  organizationId       String
+  conversationId       String?
+  publicReply          String?
+  privateReply         String?
+  recommendedAction    String?
+  requiresApproval     Boolean                 @default(true)
+  approvalReason       String?
+  confidence           Float?
+  status               SuggestedResponseStatus @default(pending_approval)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  organization         Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversation         Conversation?           @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+}
+
+model Lead {
+  id                String         @id @default(cuid())
+  organizationId    String
+  socialProfileId   String?
+  conversationId    String?
+  name              String?
+  username          String
+  platform          SocialPlatform
+  sourceType        SourceType
+  sourceId          String?
+  intent            String?
+  interestedProduct String?
+  status            LeadStatus     @default(new)
+  score             Int            @default(0)
+  lastInteractionAt DateTime?
+  assignedTo        String?
+  notes             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  organization      Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  socialProfile     SocialProfile? @relation(fields: [socialProfileId], references: [id], onDelete: SetNull)
+  conversation      Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  assignee          User?          @relation("AssignedLeads", fields: [assignedTo], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([organizationId, score])
+}
+
+model KnowledgeBaseEntry {
+  id             String       @id @default(cuid())
+  organizationId String
+  title          String
+  content        String
+  category       String
+  source         String?
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, title, category])
+  @@index([organizationId, category, active])
+}
+
+model Product {
+  id             String           @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  priceCents     Int?
+  currency       String           @default("EUR")
+  active         Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  variants       ProductVariant[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, active])
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  sku       String?
+  stock     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, name])
+  @@index([productId, name])
+}
+
+model AutomationRule {
+  id             String       @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  enabled        Boolean      @default(true)
+  trigger        String
+  action         String
+  conditions     Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
+  @@index([organizationId, enabled])
+}
+
+model AuditLog {
+  id             String        @id @default(cuid())
+  organizationId String
+  userId         String?
+  actorType      String
+  action         String
+  entityType     String?
+  entityId       String?
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+}

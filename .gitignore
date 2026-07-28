@@ -1,0 +1,14 @@
+node_modules
+.pnpm-store
+.next
+.turbo
+dist
+coverage
+.env
+.env.local
+.venv
+__pycache__
+.pytest_cache
+*.pyc
+*.tsbuildinfo
+postgres-data
