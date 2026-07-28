@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd ../.. && pnpm --filter @instacloser/web build",
+  "buildCommand": "cd ../.. && pnpm db:generate && pnpm --filter @instacloser/web build",
   "installCommand": "cd ../.. && pnpm install --no-frozen-lockfile",
   "framework": "nextjs"
 }
