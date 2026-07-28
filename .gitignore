@@ -11,4 +11,5 @@ __pycache__
 .pytest_cache
 *.pyc
 *.tsbuildinfo
+dev-web.log
 postgres-data

@@ -36,6 +36,7 @@ services:
     environment:
       DATABASE_URL: postgresql://instacloser:instacloser@postgres:5432/instacloser?schema=public
       AGENT_SERVICE_URL: http://agent-service:8000
+      AUTH_SECRET: ${AUTH_SECRET:-local-dev-secret}
       META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-local-dev-token}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-local-dev-secret}
     ports:

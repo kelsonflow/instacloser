@@ -20,6 +20,10 @@ instacloser/
 
 Created the monorepo foundation, Next.js app, FastAPI agent service, PostgreSQL/Prisma schema, seed data, Docker setup, `.env.example`, mock social providers, and Meta webhook route skeleton.
 
+## Phase 2 Status
+
+Added Auth.js authentication with Google support and a local demo credentials provider, automatic first-organization creation, protected application routes, onboarding persistence, editable organization settings, and a Prisma-backed dashboard.
+
 ## Prerequisites
 
 - Node.js 22+
@@ -41,6 +45,8 @@ pnpm dev
 
 The web app runs on `http://localhost:3000`.
 The agent service runs on `http://localhost:8000`.
+
+For local development without Google OAuth credentials, use the "Usar conta demo" button on `/login`. Google sign-in becomes available after setting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 ## Python Service
 
@@ -90,6 +96,8 @@ Prisma models currently cover:
 
 Business data is scoped by `organizationId` wherever applicable.
 
+The seed creates the `Moda Lisboa` organization, products, knowledge base entries, automation rules, sample conversations, analyses, suggestions, and leads.
+
 ## Docker
 
 ```bash
@@ -115,4 +123,4 @@ The MVP does not implement real Meta authentication yet. The current code define
 
 ## Next Recommended Phase
 
-Phase 2 should add authentication, organizations, onboarding, and database-backed dashboard data.
+Next, Phase 3 should turn inbox, approvals, knowledge base, and leads into database-backed CRUD screens instead of mock-driven UI.

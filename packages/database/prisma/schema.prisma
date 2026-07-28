@@ -74,6 +74,8 @@ model Organization {
   website              String?
   description          String?
   brandTone            String               @default("friendly_sales")
+  onboardingCompleted  Boolean              @default(false)
+  onboardedAt          DateTime?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
   members              OrganizationMember[]
